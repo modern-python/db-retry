@@ -93,6 +93,41 @@ Per-callsite override of the total number of attempts:
 async def create_order(session: AsyncSession, order: Order) -> Order: ...
 ```
 
+#### Retry metrics
+
+Install `db-retry[prometheus]` or `db-retry[opentelemetry]` to record retry metrics.
+Create a recorder once and share it across decorated operations.
+
+```python
+from prometheus_client import REGISTRY
+from db_retry import postgres_retry
+from db_retry.metrics.prometheus import PrometheusRecorder
+
+recorder = PrometheusRecorder(registry=REGISTRY, app_name="worker")
+
+retry = postgres_retry(metrics_recorder=recorder)
+```
+
+Use `@retry` on your database operations in place of `@postgres_retry`, or
+pass `metrics_recorder=recorder` directly to an individual decorator.
+For OpenTelemetry, use `db_retry.metrics.opentelemetry.OpenTelemetryRecorder()`
+with the application's meter provider.
+
+| Prometheus | OpenTelemetry | Meaning |
+| --- | --- | --- |
+| `db_retry_retries_total` | `db.retry.attempts` | Additional attempts after the first call |
+| `db_retry_exhausted_total` | `db.retry.exhausted` | Operations that reached the configured attempt limit while failing with a retriable error |
+
+Both counters have a `reason` label: `serialization_failure`, `deadlock` or
+`connection_lost`. A cancelled backoff never counts as a retry. The exhausted
+counter increments once per operation reaching the limit, including operations
+configured to make only one attempt.
+
+Custom recorders implement `db_retry.metrics.MetricsRecorder`, a synchronous
+callable receiving the event name (`retry` or `exhausted`) and a mapping with
+the `reason` tag. Recorders must be non-blocking. Exceptions raised by a
+recorder are logged at DEBUG and leave the retry behavior intact.
+
 ### 2. High availability database connections
 
 Connect to one of several hosts:

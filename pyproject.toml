@@ -31,6 +31,10 @@ dependencies = [
     "asyncpg>=0.32",
 ]
 
+[project.optional-dependencies]
+prometheus = ["prometheus-client>=0.19"]
+opentelemetry = ["opentelemetry-api>=1.21", "opentelemetry-sdk>=1.21"]
+
 [project.urls]
 Homepage = "https://modern-python.org"
 Repository = "https://github.com/modern-python/db-retry"
@@ -43,6 +47,8 @@ dev = [
     "pytest-cov>=5",
     "pytest-asyncio>=0.24",
     "advanced-alchemy>=1",
+    "prometheus-client>=0.19",
+    "opentelemetry-sdk>=1.21",
 ]
 lint = [
     "ruff",
